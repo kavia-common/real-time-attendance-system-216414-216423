@@ -1,0 +1,4 @@
+{
+    "command": "cd db_visualizer && npm install",
+    "working_directory": "/home/kavia/workspace/code-generation/real-time-attendance-system-216414-216423/firebase_firestore_database"
+}
