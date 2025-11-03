@@ -142,6 +142,25 @@ export POSTGRES_DB="${DB_NAME}"
 export POSTGRES_PORT="${DB_PORT}"
 EOF
 
+# Apply migrations and seed data
+MIGRATIONS_DIR="migrations"
+if [ -d "${MIGRATIONS_DIR}" ]; then
+    echo ""
+    echo "Applying migrations from ${MIGRATIONS_DIR}..."
+    for file in $(ls ${MIGRATIONS_DIR}/*.sql 2>/dev/null | sort); do
+        echo "Running migration: ${file}"
+        sudo -u postgres ${PG_BIN}/psql -p ${DB_PORT} -d ${DB_NAME} -f "${file}"
+        if [ $? -ne 0 ]; then
+            echo "✗ Migration failed: ${file}"
+            echo "FAILURE" > post_process_status.lock
+            exit 1
+        fi
+    done
+    echo "✓ All migrations applied."
+else
+    echo "No migrations directory found. Skipping schema setup."
+fi
+
 echo "PostgreSQL setup complete!"
 echo "Database: ${DB_NAME}"
 echo "User: ${DB_USER}"
@@ -154,3 +173,6 @@ echo "To use with Node.js viewer, run: source db_visualizer/postgres.env"
 echo "To connect to the database, use one of the following commands:"
 echo "psql -h localhost -U ${DB_USER} -d ${DB_NAME} -p ${DB_PORT}"
 echo "$(cat db_connection.txt)"
+
+# Mark post process status
+echo "SUCCESS" > post_process_status.lock
